@@ -6,7 +6,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\{Builder, Model};
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use PictaStudio\Translatable\Contracts\Translatable as TranslatableContract;
 use PictaStudio\Translatable\Locales;
@@ -16,6 +15,7 @@ class MissingTranslations
     public function __construct(
         protected Locales $locales,
         protected TranslatableModelRegistry $registry,
+        protected ModelColumns $modelColumns,
     ) {}
 
     /**
@@ -335,10 +335,9 @@ class MissingTranslations
     protected function resolveBaseColumns(Model $model, array $attributes): array
     {
         $columns = [];
-        $table = $model->getTable();
 
         foreach ($attributes as $attribute) {
-            $columns[$attribute] = Schema::hasColumn($table, $attribute);
+            $columns[$attribute] = $this->modelColumns->has($model, $attribute);
         }
 
         return $columns;

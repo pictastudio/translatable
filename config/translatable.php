@@ -66,6 +66,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Model Column Cache
+    |--------------------------------------------------------------------------
+    |
+    | The base table columns of translatable models are needed to sync and
+    | fall back to base attributes. They are cached in the given store (null
+    | uses the default one) for `ttl` seconds (null caches them forever) and
+    | invalidated whenever migrations run.
+    |
+    */
+    'column_cache' => [
+        'enabled' => env('TRANSLATABLE_COLUMN_CACHE_ENABLED', true),
+        'store' => env('TRANSLATABLE_COLUMN_CACHE_STORE'),
+        'ttl' => env('TRANSLATABLE_COLUMN_CACHE_TTL', 86400),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Locale Header Middleware
     |--------------------------------------------------------------------------
     |

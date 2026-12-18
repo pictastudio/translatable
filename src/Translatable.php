@@ -5,6 +5,7 @@ namespace PictaStudio\Translatable;
 use Illuminate\Database\Eloquent\{Collection, Model, ModelNotFoundException};
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Str;
+use PictaStudio\Translatable\Support\ModelColumns;
 
 /**
  * @property-read Collection<int, Model> $translation
@@ -15,11 +16,6 @@ use Illuminate\Support\Str;
  */
 trait Translatable
 {
-    /**
-     * @var array<string, bool>
-     */
-    protected static array $translatedAttributeColumnCache = [];
-
     protected ?string $defaultLocale = null;
 
     protected ?string $translationWriteGeneratedBy = null;
@@ -552,20 +548,7 @@ trait Translatable
 
     protected function hasModelColumnForAttribute(string $attribute): bool
     {
-        $connectionName = $this->getConnectionName() ?? 'default';
-        $cacheKey = $connectionName . '|' . $this->getTable() . '|' . $attribute;
-
-        if (array_key_exists($cacheKey, self::$translatedAttributeColumnCache)) {
-            return self::$translatedAttributeColumnCache[$cacheKey];
-        }
-
-        $hasColumn = $this->getConnection()
-            ->getSchemaBuilder()
-            ->hasColumn($this->getTable(), $attribute);
-
-        self::$translatedAttributeColumnCache[$cacheKey] = $hasColumn;
-
-        return $hasColumn;
+        return app(ModelColumns::class)->has($this, $attribute);
     }
 
     protected function getBaseAttributeOrFallback(string $attribute, mixed $fallback): mixed

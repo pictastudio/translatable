@@ -4,11 +4,13 @@ namespace PictaStudio\Translatable;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
-use Illuminate\Support\Facades\Route;
+use Illuminate\Database\Events\{MigrationEnded, MigrationsEnded, MigrationsStarted, SchemaLoaded};
+use Illuminate\Support\Facades\{Event, Route};
 use Illuminate\Support\ServiceProvider;
 use PictaStudio\Translatable\Console\Commands\{InstallCommand, TranslateMissingCommand, TranslateModelsCommand};
 use PictaStudio\Translatable\Http\RouteRequestAuthorizer;
 use PictaStudio\Translatable\Middleware\SetLocaleFromHeader;
+use PictaStudio\Translatable\Support\ModelColumns;
 
 class TranslatableServiceProvider extends ServiceProvider
 {
@@ -18,6 +20,7 @@ class TranslatableServiceProvider extends ServiceProvider
 
         $this->app->singleton(Locales::class);
         $this->app->singleton(RouteRequestAuthorizer::class);
+        $this->app->singleton(ModelColumns::class);
         $this->app->alias(Locales::class, 'translatable.locales');
         $this->app->alias(Locales::class, 'translatable');
         $this->app->alias(RouteRequestAuthorizer::class, 'translatable.ai.authorizer');
@@ -33,6 +36,8 @@ class TranslatableServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->registerModelColumnsInvalidation();
+
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__ . '/../config/translatable.php' => config_path('translatable.php'),
@@ -103,6 +108,17 @@ class TranslatableServiceProvider extends ServiceProvider
         }
 
         return $defaults;
+    }
+
+    /**
+     * Keep cached model columns in sync with schema changes made through migrations.
+     */
+    protected function registerModelColumnsInvalidation(): void
+    {
+        Event::listen(MigrationsStarted::class, fn () => $this->app->make(ModelColumns::class)->migrationsStarted());
+        Event::listen(MigrationEnded::class, fn () => $this->app->make(ModelColumns::class)->forgetMemoized());
+        Event::listen(MigrationsEnded::class, fn () => $this->app->make(ModelColumns::class)->migrationsEnded());
+        Event::listen(SchemaLoaded::class, fn () => $this->app->make(ModelColumns::class)->flush());
     }
 
     protected function shouldRegisterLocaleMiddleware(): bool

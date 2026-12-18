@@ -13,4 +13,5 @@ uses(TestCase::class)->in(
     'LocalesApiTest.php',
     'PackageMetadataTest.php',
     'ConfigMergeTest.php',
+    'ModelColumnsTest.php',
 );

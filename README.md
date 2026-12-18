@@ -172,6 +172,8 @@ This means existing schemas such as `products.name` can keep working even before
 
 With `sync_base_attributes=true`, writing a translated value mirrors it into the matching base column when that column exists and the model is being created, or the base column is still empty. This is useful when legacy columns are non-nullable.
 
+Knowing which translated attributes have a base column requires the model table's column listing. It is resolved once per table and stored in the cache (`column_cache`), so regular requests do not query the database schema. The cache is bypassed while migrations run and invalidated when they finish; run `php artisan cache:clear` after changing the schema outside of migrations.
+
 ## Serialization And Deletion
 
 By default, `toArray()` includes translated attributes for the current locale. Disable that behavior with `to_array_always_loads_translations=false` if you want translation loading to stay fully explicit.
@@ -502,6 +504,7 @@ When enabled, the package adds this command to Laravel's scheduler with the conf
 - `sync_base_attributes`: mirrors translated values into base columns when possible
 - `to_array_always_loads_translations`: controls whether `toArray()` auto-includes translated attributes
 - `delete_translations_on_delete`: cascades translation deletion from the parent model
+- `column_cache.enabled`, `column_cache.store`, `column_cache.ttl`: cache for base table column listings (store `null` uses the default cache store, ttl `null` caches forever)
 - `register_locale_middleware`: auto-registers the locale header middleware
 - `locale_header`: request header read by the middleware
 - `ai.source_locale`: default source locale for AI translation

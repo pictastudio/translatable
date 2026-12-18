@@ -2,6 +2,28 @@
 
 All notable changes to `translatable` will be documented in this file.
 
+## v0.2.3 - 2026-12-18
+
+### What's Changed
+
+This release stops translatable models from querying the database schema on every request. Detecting whether a translated attribute has a matching base column now uses a cached column listing per table, which removes a significant amount of `information_schema` load from busy PHP-FPM applications.
+
+### Fixes
+
+- Cached base column detection: column listings are resolved once per table, stored in the configured cache store and memoized per process instead of running a schema query per model and attribute on every request.
+- Cached column listings are bypassed while migrations run and invalidated when migrations end or a schema dump is loaded; a failing cache store falls back to the schema lookup.
+- Missing translation discovery now detects base columns through the model's own connection.
+
+### Tooling
+
+- Added the `column_cache.enabled`, `column_cache.store` and `column_cache.ttl` configuration options (24 hour TTL by default) and documented them in the README.
+
+### Tests
+
+- Added coverage for cross-process column caching, migration invalidation, the migration bypass, disabled caching and cache store failures.
+
+**Full Changelog**: https://github.com/pictastudio/translatable/compare/v0.2.2...v0.2.3
+
 ## v0.2.2 - 2026-05-19
 
 ### What's Changed
