@@ -5,7 +5,8 @@ namespace PictaStudio\Translatable\Http;
 use Closure;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\{Gate, Log};
+use PictaStudio\Translatable\Support\TranslatableModelRegistry;
 
 class RouteRequestAuthorizer
 {
@@ -48,7 +49,31 @@ class RouteRequestAuthorizer
             return $this->authorizeWithGate($request, $ability, $modelClass);
         }
 
-        return true;
+        return $this->authorizeWithoutRules($request);
+    }
+
+    /**
+     * Whether the request may access at least one of the translatable models.
+     */
+    public function authorizeAny(Request $request): bool
+    {
+        if ($this->resolveCustomAuthorizer() === null) {
+            if ($this->hasConfiguredToken()) {
+                return $this->authorizeWithToken($request, (string) $this->authorizationConfig('token'));
+            }
+
+            if (!$this->hasConfiguredAbility()) {
+                return $this->authorizeWithoutRules($request);
+            }
+        }
+
+        foreach ($this->container->make(TranslatableModelRegistry::class)->classes() as $modelClass) {
+            if ($this->authorize($request, $modelClass)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function isConfigured(): bool
@@ -56,6 +81,30 @@ class RouteRequestAuthorizer
         return $this->resolveCustomAuthorizer() !== null
             || $this->hasConfiguredToken()
             || $this->hasConfiguredAbility();
+    }
+
+    /**
+     * Applied when no token, ability or custom authorizer is configured. Guests are always rejected.
+     * Authenticated users are still accepted, with a warning, so that applications that rely only
+     * on route middleware have time to configure a rule before the next major version.
+     */
+    protected function authorizeWithoutRules(Request $request): bool
+    {
+        if ($request->user() === null) {
+            return false;
+        }
+
+        if (!$request->attributes->get('translatable.unconfigured_authorization_logged', false)) {
+            $request->attributes->set('translatable.unconfigured_authorization_logged', true);
+
+            Log::warning('The translatable API has no authorization rule configured: this request will be rejected in the next major version.', [
+                'method' => $request->method(),
+                'path' => $request->path(),
+                'user_id' => $request->user()->getAuthIdentifier(),
+            ]);
+        }
+
+        return true;
     }
 
     protected function resolveCustomAuthorizer(): ?callable

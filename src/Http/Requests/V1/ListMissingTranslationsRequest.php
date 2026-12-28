@@ -3,13 +3,11 @@
 namespace PictaStudio\Translatable\Http\Requests\V1;
 
 use Illuminate\Foundation\Http\FormRequest;
+use PictaStudio\Translatable\Http\Requests\Concerns\AuthorizesTranslationRequests;
 
 class ListMissingTranslationsRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
+    use AuthorizesTranslationRequests;
 
     public function rules(): array
     {

@@ -58,7 +58,7 @@ class Controller extends BaseController
         string $modelClass,
         RouteRequestAuthorizer $authorizer,
     ): void {
-        if ($authorizer->isConfigured() && !$authorizer->authorize($request, $modelClass)) {
+        if (!$authorizer->authorize($request, $modelClass)) {
             throw new AccessDeniedHttpException('Unauthorized translation request.');
         }
     }

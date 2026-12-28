@@ -2,6 +2,35 @@
 
 All notable changes to `translatable` will be documented in this file.
 
+## v0.3.0 - 2026-12-28
+
+### What's Changed
+
+This security release stops the translation API from being usable by anyone when no authorization rule is configured. Guests are now rejected by default, authorization runs before validation, and the translate endpoint is rate limited.
+
+**Action required:** if your routes are protected only by middleware, configure `routes.api.v1.authorization.ability`, `token` or `using`. Authenticated requests without a rule still work, but each one logs a warning and will be rejected in v1.0.0.
+
+### Features
+
+- Added `routes.api.v1.translate` options to change the rate limit, cap the ids per request and restrict the providers, models and `force` flag a request may use.
+- Allowed `laravel/ai` `^0.6.3` alongside `^0.11.0`.
+
+### Fixes
+
+- Requests from guests are rejected with `403` on every endpoint, including `GET /locales`, when no token, ability or custom authorizer is configured.
+- Authorization runs before validation, so rejected callers can no longer discover models, locales or providers through validation errors.
+- `POST /translate` is limited to 30 requests per minute and 100 ids by default.
+
+### Tooling
+
+- Documented the new defaults and how to configure projects that rely only on middleware.
+
+### Tests
+
+- Added coverage for unconfigured routes, abilities, custom authorizers, request limits and rate limiting.
+
+**Full Changelog**: https://github.com/pictastudio/translatable/compare/v0.2.3...v0.3.0
+
 ## v0.2.3 - 2026-12-18
 
 ### What's Changed

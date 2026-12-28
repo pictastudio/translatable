@@ -213,11 +213,10 @@ class TranslateController extends Controller
     ): array {
         $modelClasses = array_values(array_filter(
             $missingTranslations->allModelClasses(),
-            fn (string $modelClass): bool => !$authorizer->isConfigured()
-                || $authorizer->authorize($request, $modelClass)
+            fn (string $modelClass): bool => $authorizer->authorize($request, $modelClass)
         ));
 
-        if ($authorizer->isConfigured() && $modelClasses === []) {
+        if ($modelClasses === []) {
             throw new AccessDeniedHttpException('Unauthorized translation request.');
         }
 

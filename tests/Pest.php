@@ -14,4 +14,5 @@ uses(TestCase::class)->in(
     'PackageMetadataTest.php',
     'ConfigMergeTest.php',
     'ModelColumnsTest.php',
+    'RouteAuthorizationTest.php',
 );

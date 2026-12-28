@@ -16,13 +16,10 @@ class TranslatableModelsController extends Controller
         RouteRequestAuthorizer $authorizer,
     ): JsonResponse {
         $models = collect($registry->descriptors())
-            ->filter(function (array $descriptor) use ($request, $authorizer): bool {
-                return !$authorizer->isConfigured()
-                    || $authorizer->authorize($request, $descriptor['model']);
-            })
+            ->filter(fn (array $descriptor): bool => $authorizer->authorize($request, $descriptor['model']))
             ->values();
 
-        if ($authorizer->isConfigured() && $models->isEmpty()) {
+        if ($models->isEmpty()) {
             throw new AccessDeniedHttpException('Unauthorized translation request.');
         }
 

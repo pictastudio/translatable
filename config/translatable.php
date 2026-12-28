@@ -99,8 +99,6 @@ return [
     |--------------------------------------------------------------------------
     |
     | These options power model translation through the Laravel AI SDK.
-    | Routes are disabled by default so applications can opt in and attach
-    | their own authentication / authorization middleware.
     |
     */
     'ai' => [
@@ -118,6 +116,13 @@ return [
     |--------------------------------------------------------------------------
     | API Routes
     |--------------------------------------------------------------------------
+    |
+    | Requests are authorized by the first rule configured under `authorization`:
+    | `using`, then `token`, then `ability`. Without any rule guests are always
+    | rejected. Authenticated users are accepted with a warning in the log, but
+    | will be rejected in the next major version: configure a rule even when
+    | the routes are already protected by a middleware.
+    |
     */
     'routes' => [
         'api' => [
@@ -131,6 +136,17 @@ return [
                     'token' => env('TRANSLATABLE_AI_ROUTE_TOKEN'),
                     'ability' => null,
                     'using' => null,
+                ],
+                'translate' => [
+                    // Rate limit of the translate endpoint, null to disable it.
+                    'throttle' => 'throttle:30,1,translatable-translate',
+                    // Maximum number of model ids accepted by a single request.
+                    'max_ids' => 100,
+                    // Providers and models a request may choose, null accepts any of them.
+                    'allowed_providers' => null,
+                    'allowed_models' => null,
+                    // Whether a request may overwrite existing translations.
+                    'allow_force' => true,
                 ],
             ],
         ],

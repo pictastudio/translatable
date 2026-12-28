@@ -348,10 +348,19 @@ Default route config:
                 'ability' => null,
                 'using' => null,
             ],
+            'translate' => [
+                'throttle' => 'throttle:30,1,translatable-translate',
+                'max_ids' => 100,
+                'allowed_providers' => null,
+                'allowed_models' => null,
+                'allow_force' => true,
+            ],
         ],
     ],
 ],
 ```
+
+Configure one of the rules described in [API Authorization](#api-authorization) before using the routes: guests are rejected when no rule is configured.
 
 Endpoints:
 
@@ -362,7 +371,7 @@ Endpoints:
 
 ### `GET /locales`
 
-Returns configured locales and marks the default locale. This endpoint does not use translation API authorization rules.
+Returns configured locales and marks the default locale. When an authorization rule is configured this endpoint stays public. Without any rule it follows the same defaults as the other endpoints and rejects guests.
 
 ### `GET /models`
 
@@ -430,6 +439,8 @@ Notes:
 - `provider` overrides `translatable.ai.provider`
 - `model_name` overrides `translatable.ai.model`
 - the response is `202 Accepted` after the queue job is dispatched
+- requests are limited to 30 per minute and 100 ids; change or disable the limits through `routes.api.v1.translate`
+- `translate.allowed_providers` and `translate.allowed_models` restrict what a request may choose; `null` accepts any value and `[]` always uses the configured defaults
 
 ## API Authorization
 
@@ -455,7 +466,19 @@ Rules:
 - if `using` is set, it becomes the source of truth
 - otherwise, if `token` is set, the request must provide the configured header
 - otherwise, if `ability` is set, the authenticated user must pass that ability for the target model class
-- if nothing is configured, route access is controlled only by the route middleware you assigned
+- if nothing is configured, guests are rejected with `403`. Authenticated users are still accepted and a warning is logged for each request: the next major version will reject them too
+
+Authorization runs before validation, so rejected callers always receive `403`.
+
+> **Routes protected only by middleware** also need a rule. Define an ability for the users who may translate and set it in the configuration:
+>
+> ```php
+> // AppServiceProvider
+> Gate::define('manage-translations', fn (User $user): bool => $user->isAdmin());
+>
+> // config/translatable.php
+> 'authorization' => ['ability' => 'manage-translations'],
+> ```
 
 Runtime registration example:
 
@@ -518,6 +541,7 @@ When enabled, the package adds this command to Laravel's scheduler with the conf
 - `routes.api.v1.name`: API route name prefix
 - `routes.api.v1.middleware`: middleware stack applied to package routes
 - `routes.api.v1.authorization.*`: route authorization settings
+- `routes.api.v1.translate.*`: rate limit and accepted options of the translate endpoint
 - `commands.translate_missing.enabled`: registers the scheduler entry
 - `commands.translate_missing.schedule`: cron expression for the scheduler entry
 
