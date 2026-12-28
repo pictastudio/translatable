@@ -2,6 +2,29 @@
 
 All notable changes to `translatable` will be documented in this file.
 
+## v1.0.0 - 2026-12-28
+
+### What's Changed
+
+This major release closes the translation API by default: routes are opt-in and every request must pass an explicit authorization rule. Read the [upgrade guide](UPGRADE.md) before updating.
+
+### Features
+
+- **Breaking:** API routes are disabled by default.
+- **Breaking:** requests are rejected with `403` when no token, ability or custom authorizer is configured, including requests from authenticated users.
+- **Breaking:** `GET /locales` requires the same authorization as the other endpoints.
+- **Breaking:** `provider` and `model_name` are rejected unless they are listed in `translate.allowed_providers` and `translate.allowed_models`.
+
+### Tooling
+
+- Added an upgrade guide.
+
+### Tests
+
+- Updated authorization coverage for the closed defaults.
+
+**Full Changelog**: https://github.com/pictastudio/translatable/compare/v0.3.0...v1.0.0
+
 ## v0.3.0 - 2026-12-28
 
 ### What's Changed

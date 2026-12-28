@@ -1,6 +1,6 @@
 <?php
 
-use function Pest\Laravel\getJson;
+use function Pest\Laravel\{getJson, withHeader};
 
 it('lists available locales and marks the default locale', function (): void {
     config()->set('translatable.locales', ['en', 'it', 'fr']);
@@ -9,7 +9,8 @@ it('lists available locales and marks the default locale', function (): void {
     app()->setLocale('en');
     config()->set('translatable.routes.api.v1.authorization.token', 'secret-token');
 
-    getJson('/api/translatable/v1/locales')
+    withHeader('X-Translatable-Token', 'secret-token')
+        ->getJson('/api/translatable/v1/locales')
         ->assertOk()
         ->assertJsonPath('meta.count', 3)
         ->assertJsonPath('meta.default_locale', 'en')
@@ -27,10 +28,8 @@ it('lists available locales and marks the default locale', function (): void {
         ]);
 });
 
-it('does not require translation api authorization to list locales', function (): void {
+it('requires translation api authorization to list locales', function (): void {
     config()->set('translatable.routes.api.v1.authorization.token', 'secret-token');
 
-    getJson('/api/translatable/v1/locales')
-        ->assertOk()
-        ->assertJsonPath('meta.default_locale', 'en');
+    getJson('/api/translatable/v1/locales')->assertForbidden();
 });

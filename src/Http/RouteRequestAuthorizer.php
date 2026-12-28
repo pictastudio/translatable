@@ -5,7 +5,7 @@ namespace PictaStudio\Translatable\Http;
 use Closure;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Gate, Log};
+use Illuminate\Support\Facades\Gate;
 use PictaStudio\Translatable\Support\TranslatableModelRegistry;
 
 class RouteRequestAuthorizer
@@ -49,7 +49,7 @@ class RouteRequestAuthorizer
             return $this->authorizeWithGate($request, $ability, $modelClass);
         }
 
-        return $this->authorizeWithoutRules($request);
+        return false;
     }
 
     /**
@@ -63,7 +63,7 @@ class RouteRequestAuthorizer
             }
 
             if (!$this->hasConfiguredAbility()) {
-                return $this->authorizeWithoutRules($request);
+                return false;
             }
         }
 
@@ -81,30 +81,6 @@ class RouteRequestAuthorizer
         return $this->resolveCustomAuthorizer() !== null
             || $this->hasConfiguredToken()
             || $this->hasConfiguredAbility();
-    }
-
-    /**
-     * Applied when no token, ability or custom authorizer is configured. Guests are always rejected.
-     * Authenticated users are still accepted, with a warning, so that applications that rely only
-     * on route middleware have time to configure a rule before the next major version.
-     */
-    protected function authorizeWithoutRules(Request $request): bool
-    {
-        if ($request->user() === null) {
-            return false;
-        }
-
-        if (!$request->attributes->get('translatable.unconfigured_authorization_logged', false)) {
-            $request->attributes->set('translatable.unconfigured_authorization_logged', true);
-
-            Log::warning('The translatable API has no authorization rule configured: this request will be rejected in the next major version.', [
-                'method' => $request->method(),
-                'path' => $request->path(),
-                'user_id' => $request->user()->getAuthIdentifier(),
-            ]);
-        }
-
-        return true;
     }
 
     protected function resolveCustomAuthorizer(): ?callable

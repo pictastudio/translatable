@@ -3,7 +3,7 @@
 use Illuminate\Auth\GenericUser;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Gate, Log, Queue};
+use Illuminate\Support\Facades\{Gate, Queue};
 use PictaStudio\Translatable\Ai\Jobs\TranslateModelsJob;
 use PictaStudio\Translatable\Http\RouteRequestAuthorizer;
 use PictaStudio\Translatable\Tests\Models\Post;
@@ -32,14 +32,13 @@ it('rejects guests on every endpoint when no rule is configured', function (): v
     Queue::assertNothingPushed();
 });
 
-it('accepts authenticated users with a warning when no rule is configured', function (): void {
-    Log::spy();
+it('rejects authenticated users when no rule is configured', function (): void {
     actingAs(new GenericUser(['id' => 7]));
 
-    getJson('/api/translatable/v1/models')->assertOk();
-    postJson('/api/translatable/v1/translate', $this->payload)->assertAccepted();
+    getJson('/api/translatable/v1/models')->assertForbidden();
+    postJson('/api/translatable/v1/translate', $this->payload)->assertForbidden();
 
-    Log::shouldHaveReceived('warning')->twice();
+    Queue::assertNothingPushed();
 });
 
 it('authorizes before validating the payload', function (array $payload): void {
@@ -96,6 +95,16 @@ it('limits the options a translation request may choose', function (): void {
 
     $translate(['model_name' => 'small', 'force' => false])->assertAccepted();
     Queue::assertPushed(TranslateModelsJob::class, 1);
+});
+
+it('always uses the configured provider and model by default', function (): void {
+    config()->set('translatable.routes.api.v1.authorization.token', 'secret-token');
+
+    foreach (['provider' => 'openai', 'model_name' => 'large'] as $option => $value) {
+        withHeader('X-Translatable-Token', 'secret-token')
+            ->postJson('/api/translatable/v1/translate', [...$this->payload, $option => $value])
+            ->assertJsonValidationErrorFor($option);
+    }
 });
 
 it('rate limits the translate endpoint', function (): void {

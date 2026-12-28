@@ -322,12 +322,17 @@ Event::listen(AiTranslationsCompleted::class, function (AiTranslationsCompleted 
 
 ## HTTP API
 
-The package registers its API routes by default. Disable them with:
+The API routes are disabled by default. Enable them together with an [authorization rule](#api-authorization):
 
 ```php
 'routes' => [
     'api' => [
-        'enable' => false,
+        'enable' => true,
+        'v1' => [
+            'authorization' => [
+                'ability' => 'manage-translations',
+            ],
+        ],
     ],
 ],
 ```
@@ -337,7 +342,7 @@ Default route config:
 ```php
 'routes' => [
     'api' => [
-        'enable' => true,
+        'enable' => false,
         'v1' => [
             'prefix' => 'api/translatable/v1',
             'name' => 'api.translatable.v1',
@@ -351,8 +356,8 @@ Default route config:
             'translate' => [
                 'throttle' => 'throttle:30,1,translatable-translate',
                 'max_ids' => 100,
-                'allowed_providers' => null,
-                'allowed_models' => null,
+                'allowed_providers' => [],
+                'allowed_models' => [],
                 'allow_force' => true,
             ],
         ],
@@ -360,7 +365,7 @@ Default route config:
 ],
 ```
 
-Configure one of the rules described in [API Authorization](#api-authorization) before using the routes: guests are rejected when no rule is configured.
+Every request is rejected until one of the rules described in [API Authorization](#api-authorization) is configured.
 
 Endpoints:
 
@@ -371,7 +376,7 @@ Endpoints:
 
 ### `GET /locales`
 
-Returns configured locales and marks the default locale. When an authorization rule is configured this endpoint stays public. Without any rule it follows the same defaults as the other endpoints and rejects guests.
+Returns configured locales and marks the default locale. The request must be authorized for at least one translatable model.
 
 ### `GET /models`
 
@@ -440,11 +445,11 @@ Notes:
 - `model_name` overrides `translatable.ai.model`
 - the response is `202 Accepted` after the queue job is dispatched
 - requests are limited to 30 per minute and 100 ids; change or disable the limits through `routes.api.v1.translate`
-- `translate.allowed_providers` and `translate.allowed_models` restrict what a request may choose; `null` accepts any value and `[]` always uses the configured defaults
+- `translate.allowed_providers` and `translate.allowed_models` restrict what a request may choose; `[]`, the default, always uses the configured ones and `null` accepts any value
 
 ## API Authorization
 
-Three authorization modes are supported for `/models`, `/missing-translations`, and `/translate`:
+Every endpoint requires authorization. Three modes are supported:
 
 - shared token header
 - Laravel Gate ability
@@ -466,7 +471,7 @@ Rules:
 - if `using` is set, it becomes the source of truth
 - otherwise, if `token` is set, the request must provide the configured header
 - otherwise, if `ability` is set, the authenticated user must pass that ability for the target model class
-- if nothing is configured, guests are rejected with `403`. Authenticated users are still accepted and a warning is logged for each request: the next major version will reject them too
+- if nothing is configured, every request is rejected with `403`
 
 Authorization runs before validation, so rejected callers always receive `403`.
 

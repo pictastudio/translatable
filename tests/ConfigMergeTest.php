@@ -7,3 +7,7 @@ it('merges nested config recursively while preserving package defaults', functio
         ->and(config('translatable.routes.api.v1.name'))->toBe('api.translatable.v1')
         ->and(config('translatable.routes.api.v1.authorization.header'))->toBe('X-Translatable-Token');
 });
+
+it('ships with the api routes disabled', function () {
+    expect((require __DIR__ . '/../config/translatable.php')['routes']['api']['enable'])->toBeFalse();
+});

@@ -117,16 +117,14 @@ return [
     | API Routes
     |--------------------------------------------------------------------------
     |
-    | Requests are authorized by the first rule configured under `authorization`:
-    | `using`, then `token`, then `ability`. Without any rule guests are always
-    | rejected. Authenticated users are accepted with a warning in the log, but
-    | will be rejected in the next major version: configure a rule even when
-    | the routes are already protected by a middleware.
+    | Routes are opt-in. Every request must pass the first rule configured under
+    | `authorization`: `using`, then `token`, then `ability`. Without any rule
+    | all requests are rejected, even when a middleware protects the routes.
     |
     */
     'routes' => [
         'api' => [
-            'enable' => true,
+            'enable' => false,
             'v1' => [
                 'prefix' => 'api/translatable/v1',
                 'name' => 'api.translatable.v1',
@@ -142,9 +140,10 @@ return [
                     'throttle' => 'throttle:30,1,translatable-translate',
                     // Maximum number of model ids accepted by a single request.
                     'max_ids' => 100,
-                    // Providers and models a request may choose, null accepts any of them.
-                    'allowed_providers' => null,
-                    'allowed_models' => null,
+                    // Providers and models a request may choose. An empty list always uses
+                    // the defaults configured under `ai`, null accepts any value.
+                    'allowed_providers' => [],
+                    'allowed_models' => [],
                     // Whether a request may overwrite existing translations.
                     'allow_force' => true,
                 ],

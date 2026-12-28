@@ -12,7 +12,7 @@ class LocaleController extends Controller
 {
     public function index(Request $request, Locales $locales, RouteRequestAuthorizer $authorizer): JsonResponse
     {
-        if (!$authorizer->isConfigured() && !$authorizer->authorizeAny($request)) {
+        if (!$authorizer->authorizeAny($request)) {
             throw new AccessDeniedHttpException('Unauthorized translation request.');
         }
 
